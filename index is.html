@@ -1,0 +1,463 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Contagem Final da Residência</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Limelight&family=Oswald:wght@300;500;700&family=Jost:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+:root {
+  /* Layout: palco centralizado, fogos em canvas ao fundo, relógio em quatro blocos de ouro sobre azul-noite */
+  --night: #070b1c;
+  --night-2: #0d1431;
+  --gold: #f2c75c;
+  --gold-deep: #b8892b;
+  --ink: #f6efd9;
+  --mute: #8f98b8;
+  --font-display: 'Limelight', 'Georgia', serif;
+  --font-digits: 'Oswald', 'Arial Narrow', sans-serif;
+  --font-body: 'Jost', 'Helvetica Neue', Arial, sans-serif;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+html, body { height: 100%; margin: 0; }
+body {
+  background: radial-gradient(ellipse at 50% 120%, #1b2656 0%, var(--night-2) 40%, var(--night) 75%);
+  color: var(--ink);
+  font-family: var(--font-body);
+  overflow-x: hidden;
+}
+#sky { position: fixed; inset: 0; width: 100%; height: 100%; display: block; z-index: 0; }
+main {
+  position: relative; z-index: 1;
+  min-height: 100%;
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  gap: 28px; padding: 32px 16px 40px; text-align: center;
+}
+.eyebrow {
+  font-weight: 500; letter-spacing: .38em; text-transform: uppercase;
+  font-size: 12px; color: var(--gold); margin: 0;
+}
+h1 {
+  font-family: var(--font-display); font-weight: 400;
+  font-size: clamp(34px, 8vw, 84px); line-height: 1.05; margin: 0;
+  text-wrap: balance;
+  background: linear-gradient(180deg, #fff3c9 0%, var(--gold) 55%, var(--gold-deep) 100%);
+  -webkit-background-clip: text; background-clip: text; color: transparent;
+  filter: drop-shadow(0 0 22px rgba(242,199,92,.35));
+}
+.sub { margin: 0; color: var(--mute); font-weight: 300; font-size: clamp(14px, 2.4vw, 18px); letter-spacing: .04em; }
+
+.clock { display: flex; gap: clamp(8px, 2.4vw, 28px); align-items: flex-start; justify-content: center; flex-wrap: wrap; }
+.unit { display: flex; flex-direction: column; align-items: center; gap: 10px; }
+.digits {
+  display: flex; gap: 4px;
+}
+.d {
+  font-family: var(--font-digits); font-weight: 500;
+  font-size: clamp(52px, 14vw, 150px); line-height: 1;
+  font-variant-numeric: tabular-nums;
+  width: .62em; padding: .08em 0 .1em; text-align: center;
+  color: var(--gold);
+  background: linear-gradient(180deg, rgba(255,255,255,.07), rgba(255,255,255,.015));
+  border: 1px solid rgba(242,199,92,.28);
+  border-radius: 10px;
+  position: relative;
+  text-shadow: 0 0 24px rgba(242,199,92,.45);
+}
+.d::after { /* vinco central, como painel de aeroporto */
+  content: ""; position: absolute; left: 0; right: 0; top: 50%; height: 1px;
+  background: rgba(7,11,28,.7);
+}
+.d.tick { animation: tick .45s ease-out; }
+@keyframes tick { 0% { transform: translateY(-14%); opacity: .2; } 100% { transform: none; opacity: 1; } }
+.label { font-size: 12px; letter-spacing: .3em; text-transform: uppercase; color: var(--mute); font-weight: 500; }
+.sep { font-family: var(--font-digits); font-size: clamp(32px, 8vw, 90px); color: var(--gold-deep); padding-top: .12em; line-height: 1; }
+
+.progress { width: min(680px, 100%); }
+.bar { height: 6px; border-radius: 6px; background: rgba(255,255,255,.08); overflow: hidden; }
+.bar > i { display: block; height: 100%; width: 0; background: linear-gradient(90deg, var(--gold-deep), var(--gold), #fff3c9); box-shadow: 0 0 14px rgba(242,199,92,.6); transition: width 1s linear; }
+.who { display: flex; flex-direction: column; align-items: center; gap: 10px; }
+.whoLabel { margin: 0; font-size: 12px; letter-spacing: .3em; text-transform: uppercase; color: var(--mute); font-weight: 500; }
+.chips { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; }
+.chips:empty { display: none; }
+.chip { background: transparent; color: var(--ink); border: 1px solid rgba(242,199,92,.35); border-radius: 999px; padding: 8px 15px; font-size: 14px; }
+.chip[aria-pressed="true"] { background: var(--gold); color: var(--night); border-color: var(--gold); }
+.pmeta { display: flex; justify-content: space-between; gap: 12px; margin-top: 10px; font-size: 13px; color: var(--mute); font-variant-numeric: tabular-nums; }
+.pmeta b { color: var(--ink); font-weight: 500; }
+
+details { color: var(--mute); font-size: 13px; }
+summary { cursor: pointer; letter-spacing: .08em; padding: 6px 10px; border-radius: 6px; }
+summary:focus-visible, button:focus-visible, input:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+.edit { display: flex; gap: 8px; align-items: center; justify-content: center; flex-wrap: wrap; margin-top: 10px; }
+input[type="datetime-local"] {
+  font: inherit; color: var(--ink); background: rgba(255,255,255,.06);
+  border: 1px solid rgba(242,199,92,.3); border-radius: 8px; padding: 8px 10px; color-scheme: dark;
+}
+button {
+  font: inherit; font-weight: 500; color: var(--night); background: var(--gold);
+  border: 0; border-radius: 8px; padding: 9px 14px; cursor: pointer;
+}
+button.ghost { background: transparent; color: var(--gold); border: 1px solid rgba(242,199,92,.4); }
+
+/* contagem dos últimos 10 segundos */
+#final {
+  position: fixed; inset: 0; z-index: 3; display: none; align-items: center; justify-content: center;
+  pointer-events: none; font-family: var(--font-digits); font-weight: 700;
+  font-size: min(62vw, 62vh); color: var(--gold);
+  text-shadow: 0 0 60px rgba(242,199,92,.7);
+}
+#final.on { display: flex; }
+#final span { animation: pop 1s ease-out infinite; }
+@keyframes pop { 0% { transform: scale(1.35); opacity: 0; } 25% { opacity: 1; } 100% { transform: scale(.85); opacity: .35; } }
+
+/* tela de comemoração */
+#party {
+  position: fixed; inset: 0; z-index: 4; display: none; flex-direction: column; align-items: center; justify-content: center;
+  gap: 18px; padding: 24px; text-align: center; pointer-events: none;
+}
+#party.on { display: flex; }
+#party h2 {
+  font-family: var(--font-display); font-weight: 400; margin: 0;
+  font-size: clamp(40px, 11vw, 120px); line-height: 1.05; text-wrap: balance;
+  background: linear-gradient(180deg, #fff3c9, var(--gold) 60%, var(--gold-deep));
+  -webkit-background-clip: text; background-clip: text; color: transparent;
+  filter: drop-shadow(0 0 30px rgba(242,199,92,.6));
+  animation: rise 1.2s cubic-bezier(.2,.8,.2,1) both;
+}
+#party p { margin: 0; font-size: clamp(16px, 3vw, 26px); color: var(--ink); font-weight: 300; letter-spacing: .06em; animation: rise 1.2s .3s cubic-bezier(.2,.8,.2,1) both; }
+#party .actions { pointer-events: auto; animation: rise 1.2s .6s both; }
+@keyframes rise { from { transform: translateY(24px); opacity: 0; } to { transform: none; opacity: 1; } }
+body.done main { visibility: hidden; }
+
+@media (prefers-reduced-motion: reduce) {
+  .d.tick, #final span, #party h2, #party p, #party .actions { animation: none; }
+}
+</style>
+</head>
+<body>
+<canvas id="sky" aria-hidden="true"></canvas>
+
+<main id="main">
+  <p class="eyebrow">Hospital Heliópolis · Residência de Cirurgia</p>
+  <h1 id="headline">Faltam para o fim do ano</h1>
+  <p class="sub" id="targetText"></p>
+
+  <div class="clock" role="timer" aria-live="off" aria-label="Tempo restante">
+    <div class="unit"><div class="digits" id="g-days"></div><span class="label">dias</span></div>
+    <span class="sep" aria-hidden="true">:</span>
+    <div class="unit"><div class="digits" id="g-hours"></div><span class="label">horas</span></div>
+    <span class="sep" aria-hidden="true">:</span>
+    <div class="unit"><div class="digits" id="g-mins"></div><span class="label">minutos</span></div>
+    <span class="sep" aria-hidden="true">:</span>
+    <div class="unit"><div class="digits" id="g-secs"></div><span class="label">segundos</span></div>
+  </div>
+
+  <nav class="who" aria-label="Escolha seu programa e sua situação">
+    <p class="whoLabel">Quem é você?</p>
+    <div class="chips" id="progChips" role="group" aria-label="Programa"></div>
+    <div class="chips" id="stageChips" role="group" aria-label="Situação"></div>
+  </nav>
+
+  <div class="progress">
+    <div class="bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" id="bar"><i id="fill"></i></div>
+    <div class="pmeta"><span><b id="pct">0%</b> do ano concluído</span><span><b id="weeks">0</b> semanas restantes</span></div>
+  </div>
+
+  <details>
+    <summary>Ajustar data</summary>
+    <div class="edit">
+      <label for="when" class="label">Fim do ano</label>
+      <input type="datetime-local" id="when">
+      <button type="button" id="save">Salvar</button>
+      <button type="button" id="reset" class="ghost">Voltar ao padrão</button>
+    </div>
+  </details>
+</main>
+
+<div id="final" aria-hidden="true"><span id="finalNum">10</span></div>
+
+<div id="party" role="status">
+  <h2 id="partyTitle">Ano concluído</h2>
+  <p id="partyMsg">Mais um ano de residência vencido. Vem aí o próximo.</p>
+  <div class="actions"><button type="button" id="again" class="ghost">Rever a contagem</button></div>
+</div>
+
+<script>
+(function () {
+  // ====== CONFIGURAÇÃO ======
+  // Residência começa em 1º de março e termina no fim de fevereiro. Fuso de São Paulo (-03:00).
+  var DEFAULT_START = '2026-03-01T00:00:00-03:00';
+  var DEFAULT_END   = '2027-03-01T00:00:00-03:00';
+  // ==========================
+
+  var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var START = new Date(DEFAULT_START).getTime();
+  var END = new Date(DEFAULT_END).getTime();
+  var testMode = location.hash.indexOf('#teste') === 0;
+
+  try {
+    var saved = localStorage.getItem('contagem-fim-r1');
+    if (saved && !testMode) { var t = new Date(saved).getTime(); if (!isNaN(t)) END = t; }
+  } catch (e) {}
+  if (testMode) END = Date.now() + 13000; // prévia: o #teste dispara a virada em 13 s
+
+  var $ = function (id) { return document.getElementById(id); };
+  var groups = { days: $('g-days'), hours: $('g-hours'), mins: $('g-mins'), secs: $('g-secs') };
+  var last = {};
+
+  function pad(n, len) { n = String(n); while (n.length < len) n = '0' + n; return n; }
+
+  function setGroup(key, value, len) {
+    var s = pad(value, len), g = groups[key];
+    if (g.children.length !== s.length) {
+      g.innerHTML = '';
+      for (var i = 0; i < s.length; i++) { var d = document.createElement('div'); d.className = 'd'; g.appendChild(d); }
+      last[key] = '';
+    }
+    for (var j = 0; j < s.length; j++) {
+      var el = g.children[j];
+      if (el.textContent !== s[j]) {
+        el.textContent = s[j];
+        if (!reduce && last[key] !== '') { el.classList.remove('tick'); void el.offsetWidth; el.classList.add('tick'); }
+      }
+    }
+    last[key] = s;
+  }
+
+  function fmtTarget() {
+    var f = new Intl.DateTimeFormat('pt-BR', { dateStyle: 'full', timeStyle: 'short', timeZone: 'America/Sao_Paulo' });
+    $('targetText').textContent = f.format(new Date(END));
+  }
+
+  var celebrated = false;
+  function render() {
+    var now = Date.now();
+    var diff = END - now;
+    if (diff <= 0) { diff = 0; if (!celebrated) celebrate(); }
+    var s = Math.floor(diff / 1000);
+    var days = Math.floor(s / 86400);
+    var hours = Math.floor((s % 86400) / 3600);
+    var mins = Math.floor((s % 3600) / 60);
+    var secs = s % 60;
+    setGroup('days', days, days > 99 ? String(days).length : 3);
+    setGroup('hours', hours, 2);
+    setGroup('mins', mins, 2);
+    setGroup('secs', secs, 2);
+
+    var total = END - START;
+    var pct = total > 0 ? Math.min(100, Math.max(0, ((now - START) / total) * 100)) : 100;
+    $('fill').style.width = pct.toFixed(2) + '%';
+    $('pct').textContent = pct.toFixed(1).replace('.', ',') + '%';
+    $('bar').setAttribute('aria-valuenow', Math.round(pct));
+    $('weeks').textContent = Math.ceil(diff / (7 * 86400000));
+
+    // últimos 10 segundos
+    if (!celebrated && s <= 10 && s >= 1) {
+      $('final').classList.add('on');
+      if ($('finalNum').textContent !== String(s)) {
+        var sp = $('finalNum'); sp.textContent = String(s);
+        sp.style.animation = 'none'; void sp.offsetWidth; sp.style.animation = '';
+        burst(Math.random() * W * .8 + W * .1, Math.random() * H * .4 + H * .1, s <= 3 ? 1.3 : .8);
+      }
+    } else {
+      $('final').classList.remove('on');
+    }
+  }
+
+  // ====== CÉU, ESTRELAS E FOGOS ======
+  var cv = $('sky'), ctx = cv.getContext('2d');
+  var W = 0, H = 0, DPR = Math.min(window.devicePixelRatio || 1, 2);
+  var stars = [], parts = [], rockets = [], confetti = [];
+  var palette = ['#f2c75c', '#fff3c9', '#ffffff', '#ff8fa3', '#7fd6ff', '#b69cff', '#9df0b8'];
+
+  function resize() {
+    W = window.innerWidth; H = window.innerHeight;
+    cv.width = W * DPR; cv.height = H * DPR;
+    ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+    stars = [];
+    var n = Math.round(W * H / 9000);
+    for (var i = 0; i < n; i++) stars.push({ x: Math.random() * W, y: Math.random() * H * .85, r: Math.random() * 1.2 + .2, p: Math.random() * 6.28, v: Math.random() * .02 + .005 });
+  }
+  window.addEventListener('resize', resize);
+  resize();
+
+  function burst(x, y, power) {
+    power = power || 1;
+    var color = palette[Math.floor(Math.random() * palette.length)];
+    var color2 = palette[Math.floor(Math.random() * palette.length)];
+    var n = Math.round(70 * power);
+    for (var i = 0; i < n; i++) {
+      var a = Math.random() * 6.283, sp = (Math.random() * 3.4 + 1.2) * (.8 + power * .3);
+      parts.push({ x: x, y: y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, life: 1, decay: Math.random() * .008 + .008, c: i % 3 ? color : color2, r: Math.random() * 1.4 + .8 });
+    }
+  }
+  function launch(power) {
+    rockets.push({ x: Math.random() * W * .8 + W * .1, y: H, vy: -(Math.random() * 3 + 8.5) * (H / 800 + .4), ty: Math.random() * H * .35 + H * .08, power: power || 1 });
+  }
+  function dropConfetti(n) {
+    for (var i = 0; i < n; i++) confetti.push({ x: Math.random() * W, y: -20 - Math.random() * H * .4, vx: Math.random() * 2 - 1, vy: Math.random() * 2 + 1.2, w: Math.random() * 7 + 4, h: Math.random() * 4 + 3, rot: Math.random() * 6, vr: Math.random() * .2 - .1, c: palette[Math.floor(Math.random() * 3)] });
+  }
+
+  var nextAmbient = 0, mode = 'calm'; // calm | party
+  var tPrev = performance.now();
+  function frame(t) {
+    var dt = Math.min(2, (t - tPrev) / 16.67); tPrev = t;
+    ctx.globalCompositeOperation = 'source-over';
+    ctx.fillStyle = 'rgba(7,11,28,0.22)';
+    ctx.fillRect(0, 0, W, H);
+
+    // estrelas
+    for (var i = 0; i < stars.length; i++) {
+      var s = stars[i]; s.p += s.v * dt;
+      var a = reduce ? .6 : .35 + .35 * Math.sin(s.p);
+      ctx.fillStyle = 'rgba(246,239,217,' + a.toFixed(3) + ')';
+      ctx.fillRect(s.x, s.y, s.r, s.r);
+    }
+
+    if (!reduce && t > nextAmbient) {
+      launch(mode === 'party' ? 1.4 : .7);
+      nextAmbient = t + (mode === 'party' ? 260 : 3800 + Math.random() * 3200);
+    }
+
+    for (var r = rockets.length - 1; r >= 0; r--) {
+      var k = rockets[r]; k.y += k.vy * dt; k.vy *= 0.985;
+      ctx.fillStyle = '#fff3c9'; ctx.fillRect(k.x, k.y, 2, 6);
+      if (k.y <= k.ty || k.vy > -1.2) { burst(k.x, k.y, k.power); rockets.splice(r, 1); }
+    }
+
+    ctx.globalCompositeOperation = 'lighter';
+    for (var p = parts.length - 1; p >= 0; p--) {
+      var q = parts[p];
+      q.vx *= .985; q.vy = q.vy * .985 + .035 * dt;
+      q.x += q.vx * dt; q.y += q.vy * dt; q.life -= q.decay * dt;
+      if (q.life <= 0) { parts.splice(p, 1); continue; }
+      ctx.globalAlpha = Math.max(0, q.life);
+      ctx.fillStyle = q.c;
+      ctx.beginPath(); ctx.arc(q.x, q.y, q.r, 0, 6.283); ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+    ctx.globalCompositeOperation = 'source-over';
+
+    for (var c = confetti.length - 1; c >= 0; c--) {
+      var f = confetti[c];
+      f.x += f.vx * dt + Math.sin(f.rot) * .6; f.y += f.vy * dt; f.rot += f.vr * dt;
+      if (f.y > H + 20) { confetti.splice(c, 1); continue; }
+      ctx.save(); ctx.translate(f.x, f.y); ctx.rotate(f.rot);
+      ctx.fillStyle = f.c; ctx.fillRect(-f.w / 2, -f.h / 2, f.w, f.h); ctx.restore();
+    }
+    requestAnimationFrame(frame);
+  }
+  ctx.fillStyle = '#070b1c'; ctx.fillRect(0, 0, W, H);
+  requestAnimationFrame(frame);
+
+  // clique ou toque no céu solta um fogo
+  window.addEventListener('pointerdown', function (e) {
+    if (e.target.closest && e.target.closest('details, button, input')) return;
+    burst(e.clientX, e.clientY, 1);
+  });
+
+  // ====== VIRADA ======
+  function celebrate() {
+    celebrated = true; mode = 'party';
+    document.body.classList.add('done');
+    $('final').classList.remove('on');
+    $('party').classList.add('on');
+    if (!reduce) {
+      for (var i = 0; i < 6; i++) setTimeout(function () { launch(1.6); }, i * 180);
+      dropConfetti(160);
+      setInterval(function () { if (celebrated && confetti.length < 120) dropConfetti(40); }, 2500);
+    } else {
+      burst(W / 2, H / 3, 2);
+    }
+  }
+
+  // ====== AJUSTE DE DATA ======
+  function toLocalInput(ms) {
+    var parts = new Intl.DateTimeFormat('sv-SE', { timeZone: 'America/Sao_Paulo', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hour12: false }).format(new Date(ms));
+    return parts.replace(' ', 'T');
+  }
+  $('when').value = toLocalInput(END);
+  $('save').addEventListener('click', function () {
+    var v = $('when').value; if (!v) return;
+    var t = new Date(v + ':00-03:00').getTime(); if (isNaN(t)) return;
+    END = t; celebrated = false; document.body.classList.remove('done'); $('party').classList.remove('on'); mode = 'calm';
+    try { localStorage.setItem('contagem-fim-r1', new Date(t).toISOString()); } catch (e) {}
+    fmtTarget(); render();
+  });
+  $('reset').addEventListener('click', function () {
+    END = new Date(DEFAULT_END).getTime(); celebrated = false; document.body.classList.remove('done'); $('party').classList.remove('on'); mode = 'calm';
+    try { localStorage.removeItem('contagem-fim-r1'); } catch (e) {}
+    $('when').value = toLocalInput(END); fmtTarget(); render();
+  });
+  $('again').addEventListener('click', function () {
+    // rever a contagem: reinicia uma prévia de 13 s
+    END = Date.now() + 13000; celebrated = false; mode = 'calm';
+    document.body.classList.remove('done'); $('party').classList.remove('on'); confetti.length = 0; fmtTarget(); render();
+  });
+
+  // ====== PROGRAMA E SITUAÇÃO ======
+  // Links diretos: #cg-1, #cg-2, #cg-formatura, #cad-1, #cad-formatura, #colo-1, #colo-formatura
+  var PROGS = { cg: 'Cirurgia Geral', cad: 'Cirurgia do Aparelho Digestivo', colo: 'Coloproctologia' };
+  var PROG_CHIP = { cg: 'Cirurgia Geral', cad: 'CAD', colo: 'Coloproctologia' };
+  var STAGES = {
+    cg:   [['1', 'R1 → R2'], ['2', 'R2 → R3'], ['formatura', 'Formatura']],
+    cad:  [['1', '1º → 2º ano'], ['formatura', 'Formatura']],
+    colo: [['1', '1º → 2º ano'], ['formatura', 'Formatura']]
+  };
+  var cur = '';
+
+  function copyFor(h) {
+    var p = h.split('-')[0], st = h.split('-')[1];
+    if (!PROGS[p]) return { h1: 'Faltam para o fim do ano', t: 'Ano concluído', m: 'Mais um ano de residência vencido. Vem aí o próximo.' };
+    if (st === 'formatura') return { h1: 'Faltam para a formatura', t: 'Residência concluída', m: PROGS[p] + ' vencida. Missão cumprida.' };
+    if (p === 'cg') { var n = Number(st); return { h1: 'Faltam para deixar de ser R' + n, t: 'Ano concluído', m: 'Você deixou de ser R' + n + '. Bem-vindo ao R' + (n + 1) + '.' }; }
+    return { h1: 'Faltam para o 2º ano de ' + PROGS[p], t: 'Ano concluído', m: 'Primeiro ano de ' + PROGS[p] + ' vencido. Bem-vindo ao segundo.' };
+  }
+  function validSel(h) {
+    var p = h.split('-')[0], st = h.split('-')[1];
+    if (!STAGES[p]) return false;
+    return STAGES[p].some(function (x) { return x[0] === st; });
+  }
+  function chip(label, pressed, onClick) {
+    var b = document.createElement('button');
+    b.type = 'button'; b.className = 'chip'; b.textContent = label;
+    b.setAttribute('aria-pressed', pressed ? 'true' : 'false');
+    b.addEventListener('click', onClick);
+    return b;
+  }
+  function applySel(h) {
+    cur = validSel(h) ? h : '';
+    var c = copyFor(cur);
+    $('headline').textContent = c.h1;
+    $('partyTitle').textContent = c.t;
+    $('partyMsg').textContent = c.m;
+    var curProg = cur.split('-')[0], curStage = cur.split('-')[1];
+    var pc = $('progChips'), sc = $('stageChips');
+    pc.innerHTML = ''; sc.innerHTML = '';
+    Object.keys(PROGS).forEach(function (p) {
+      pc.appendChild(chip(PROG_CHIP[p], p === curProg, function () { setSel(p === curProg ? '' : p + '-' + STAGES[p][0][0]); }));
+    });
+    if (STAGES[curProg]) {
+      STAGES[curProg].forEach(function (x) {
+        sc.appendChild(chip(x[1], x[0] === curStage, function () { setSel(curProg + '-' + x[0]); }));
+      });
+    }
+  }
+  function setSel(h) {
+    applySel(h);
+    try { location.hash = (testMode && h ? 'teste-' : (testMode ? 'teste' : '')) + h; } catch (e) {}
+  }
+  function readHash() { return location.hash.replace('#', '').replace(/^teste-?/, ''); }
+  window.addEventListener('hashchange', function () { var h = readHash(); if (h !== cur) applySel(h); });
+  applySel(readHash());
+
+  fmtTarget();
+  render();
+  setInterval(render, 250);
+})();
+</script>
+</body>
+</html>
